@@ -69,7 +69,8 @@
     const PARTICIPANT_ID = urlParams.get('pid') || ('anon_' + Date.now());
     const CONDITION_FROM_URL = urlParams.get('condition');
 
-    const VIDEO_BASE_URL = '';
+    // 🔧 FIX：已强制替换为 jsDelivr 加速链接（v=5 是防止缓存的版本号，别删）
+    const VIDEO_BASE_URL = 'https://cdn.jsdelivr.net/gh/brilliantixixi/study1.0@main/?v=5';
     const DEATH_VIDEO = VIDEO_BASE_URL + 'death.mp4';
     const CONTROL_VIDEO = VIDEO_BASE_URL + 'control.mp4';
 
@@ -100,7 +101,6 @@
         }
     });
 
-    // 新闻材料
     const deathText = `
         <div style="max-width:750px; margin:0 auto; text-align:left; font-size:17px; line-height:1.9; padding:25px; background:#f9f9f9; border-radius:12px; font-family:'Microsoft YaHei',sans-serif;">
             <h3 style="color:#c0392b; text-align:center;">西藏吉隆泥石流灾害已致43人遇难 519人失联</h3>
@@ -218,7 +218,14 @@
         }
     };
 
-    const preload = { type: jsPsychPreload, video: [DEATH_VIDEO, CONTROL_VIDEO], message: '正在加载视频，请稍候...' };
+    // 🔧 FIX：加入了超时强制跳过，就算加载不出来也绝对不会卡死
+    const preload = { 
+        type: jsPsychPreload, 
+        video: [DEATH_VIDEO, CONTROL_VIDEO], 
+        message: '正在加载视频，请稍候...',
+        max_load_time: 8000,       // 如果 8 秒还没加载完，直接放行
+        continue_after_error: true // 如果报错，继续往下走
+    };
 
     const textTrial = {
         type: jsPsychHtmlButtonResponse,
@@ -231,15 +238,16 @@
         on_finish: function(data) { data.reading_time = Math.round(performance.now() - textStartTime); }
     };
 
+    // 🔧 FIX：打开了 controls 控制条，并且允许按空格跳过
     const videoTrial = {
         type: jsPsychVideoKeyboardResponse,
         stimulus: function() { return CURRENT_CONDITION === 'death' ? [DEATH_VIDEO] : [CONTROL_VIDEO]; },
         width: 750, height: 420,
         autoplay: true,
-        controls: false,
-        choices: [],
+        controls: true,       // 显示底部的播放进度条
+        choices: [' '],       // 允许按空格键跳过
         trial_ends_after_video: true,
-        prompt: '<p style="text-align:center; color:#888; font-size:14px;">🎬 请完整观看视频</p>',
+        prompt: '<p style="text-align:center; color:#888; font-size:14px;">🎬 请完整观看视频（若无法播放，请按空格键跳过）</p>',
         on_load: function() {
             setTimeout(() => {
                 const videoElement = document.querySelector('video');
@@ -711,7 +719,6 @@
         choices: []
     };
 
-    // 时间线（已删除 understandingCheck）
     const timeline = [
         welcome,
         demographicsTrial,
