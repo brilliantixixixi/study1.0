@@ -69,8 +69,11 @@
     const PARTICIPANT_ID = urlParams.get('pid') || ('anon_' + Date.now());
     const CONDITION_FROM_URL = urlParams.get('condition');
 
-    // 🔧 FIX: 加入 jsDelivr 免费加速，彻底解决国内 GitHub 视频加载慢的问题
-    const VIDEO_BASE_URL = 'https://cdn.jsdelivr.net/gh/brilliantixixi/study1.0@main/';
+    // 🔧 请确保这里的用户名/仓库名与你 GitHub 上的完全一致
+    // ?v=3 用于强制刷新 CDN 缓存，如果视频更新了，把数字改大即可（如 v=4）
+    const VIDEO_BASE_URL = 'https://cdn.jsdelivr.net/gh/brilliantixixi/study1.0@main/?v=3';
+    
+    // 如果使用本地测试，请将上面的链接替换为：const VIDEO_BASE_URL = '';
     const DEATH_VIDEO = VIDEO_BASE_URL + 'death.mp4';
     const CONTROL_VIDEO = VIDEO_BASE_URL + 'control.mp4';
 
