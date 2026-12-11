@@ -69,22 +69,18 @@
     const PARTICIPANT_ID = urlParams.get('pid') || ('anon_' + Date.now());
     const CONDITION_FROM_URL = urlParams.get('condition');
 
-    // 🔧 请确保这里的用户名/仓库名与你 GitHub 上的完全一致
-    // ?v=3 用于强制刷新 CDN 缓存，如果视频更新了，把数字改大即可（如 v=4）
-    const VIDEO_BASE_URL = 'https://cdn.jsdelivr.net/gh/brilliantixixi/study1.0@main/?v=3';
+    // 🔧 如果你换了仓库名，记得改这里。?v=4 是强制刷新视频缓存
+    const VIDEO_BASE_URL = 'https://cdn.jsdelivr.net/gh/brilliantixixi/study1.0@main/?v=4';
     
-    // 如果使用本地测试，请将上面的链接替换为：const VIDEO_BASE_URL = '';
     const DEATH_VIDEO = VIDEO_BASE_URL + 'death.mp4';
     const CONTROL_VIDEO = VIDEO_BASE_URL + 'control.mp4';
 
-    // 🔧 FIX: 条件与 Stroop 难度随机化提前到脚本顶层
     let CURRENT_CONDITION = (CONDITION_FROM_URL === 'death' || CONDITION_FROM_URL === 'control')
         ? CONDITION_FROM_URL
         : (Math.random() < 0.5 ? 'death' : 'control');
     let CURRENT_STROOP_DIFFICULTY = Math.random() < 0.5 ? 'high' : 'low';
 
     let textStartTime = 0;
-
     const BTN_TEMPLATE = ['<button class="jspsych-btn">%choice%</button>'];
 
     function downloadData() {
@@ -105,11 +101,9 @@
                 pid: PARTICIPANT_ID,
                 condition_from_url: CONDITION_FROM_URL || 'random'
             });
-            console.log('🔧 脚本顶层分组:', CURRENT_CONDITION, '| Stroop难度:', CURRENT_STROOP_DIFFICULTY, '| PID:', PARTICIPANT_ID);
         }
     });
 
-    // 新闻材料
     const deathText = `
         <div style="max-width:750px; margin:0 auto; text-align:left; font-size:17px; line-height:1.9; padding:25px; background:#f9f9f9; border-radius:12px; font-family:'Microsoft YaHei',sans-serif;">
             <h3 style="color:#c0392b; text-align:center;">西藏吉隆泥石流灾害已致43人遇难 519人失联</h3>
@@ -210,8 +204,6 @@
                             age: parseInt(age.value),
                             alipay: alipay.value.trim()
                         });
-
-                        console.log('✅ 分组:', CURRENT_CONDITION, '| Stroop难度:', CURRENT_STROOP_DIFFICULTY, '| PID:', PARTICIPANT_ID);
                         jsPsych.finishTrial();
                     });
                 }
@@ -219,13 +211,12 @@
         }
     };
 
-    // 🔧 FIX: 加入超时防卡死机制
     const preload = { 
         type: jsPsychPreload, 
         video: [DEATH_VIDEO, CONTROL_VIDEO], 
         message: '正在加载视频，请稍候...',
-        max_load_time: 10000,      // 最多等 10 秒
-        continue_after_error: true // 即使加载失败/超时，也强行进入下一步
+        max_load_time: 10000,      
+        continue_after_error: true 
     };
 
     const textTrial = {
@@ -239,15 +230,16 @@
         on_finish: function(data) { data.reading_time = Math.round(performance.now() - textStartTime); }
     };
 
+    // 🔧 核心修改区：增加了 controls 进度条，并且允许按空格跳过
     const videoTrial = {
         type: jsPsychVideoKeyboardResponse,
         stimulus: function() { return CURRENT_CONDITION === 'death' ? [DEATH_VIDEO] : [CONTROL_VIDEO]; },
         width: 750, height: 420,
         autoplay: true,
-        controls: false,
-        choices: [],
+        controls: true,            
+        choices: [' '],            
         trial_ends_after_video: true,
-        prompt: '<p style="text-align:center; color:#888; font-size:14px;">🎬 请完整观看视频</p>',
+        prompt: '<p style="text-align:center; color:#888; font-size:14px;">🎬 请完整观看视频（若无法播放，请按空格键跳过）</p>',
         on_load: function() {
             setTimeout(() => {
                 const videoElement = document.querySelector('video');
@@ -462,8 +454,6 @@
     const formalTrialsData = generateStroopTrials(120, nCongruentFormal);
     const practiceTrialsData = generateStroopTrials(20, 10);
 
-    console.log('🎯 正式 Stroop 配置：一致试次', nCongruentFormal, '| 不一致试次', 120 - nCongruentFormal);
-
     function makeFixationTrial() {
         return {
             type: jsPsychHtmlKeyboardResponse,
@@ -634,7 +624,7 @@
                     <p>"拾穗行动"是中国人口福利基金会发起的公益项目，于2015年12月31日正式上线。项目聚焦于一个容易被忽视的群体——单亲失依孩子。他们因家庭遭遇重大变故，父母一方失联、离家或无法履行抚养责任，多由年迈的祖辈照料，生活与教育支持长期处于不稳定状态。</p>
                     <p>项目旨在帮助暂无社会帮扶的幼儿至高中阶段的在校事实无人抚养儿童与单亲失依孩子，提供经济支持与情感陪伴，减轻家庭因教育产生的经济压力，保障其平等接受教育的权利。项目提倡一个家庭一年捐赠2860元对接一名孩子，持续帮扶直至高中毕业。</p>
                     <p>除经济支持外，项目还通过研学活动、书信交流、"麦穗妈妈"陪伴计划等形式，融入游戏、手工、艺术表达等活动，关注孩子的心理健康，拓展其视野与社交能力。项目名称"拾穗"也寓意着这些孩子如同被遗落的穗子，需要被社会重新拾起、给予支持。</p>
-                    <p>目前，"拾穗行动"项目仍在持续开展中，并通过多个互联网募捐平台接受社会捐赠，所筹资金将用于为单亲失依孩子提供经济支持与情感陪伴。</p>
+                    <p>目前，"拾穗行动"项目仍在持续开展中，并通过多个互联网募捐平台接受社会捐赠，所筹资金将用于为单亲失独孩子提供经济支持与情感陪伴。</p>
                 </div>
                 <p style="text-align:center; color:#888; font-size:14px; margin-top:25px;">请点击下方按钮继续</p>
             </div>
@@ -703,7 +693,6 @@
                 submitBtn.addEventListener('click', function() {
                     const amount = parseInt(slider.value);
                     jsPsych.data.addProperties({ donation_amount: amount });
-                    console.log('✅ 捐赠金额:', amount, '元');
                     jsPsych.finishTrial();
                 });
                 updateSliderColor(0);
@@ -732,27 +721,7 @@
                 </div>
             `;
         },
-        choices: [],
-        on_load: function() {
-            setTimeout(function() {
-                const formal = jsPsych.data.get().filter({ stroop_phase: 'formal' }).values();
-                const valid = d => d.rt !== null && d.response !== null && d.correct !== undefined;
-                const incRts = formal.filter(d => d.stroop_congruent === false && valid(d)).map(d => d.rt);
-                const conRts = formal.filter(d => d.stroop_congruent === true && valid(d)).map(d => d.rt);
-                const mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
-                const incM = mean(incRts);
-                const conM = mean(conRts);
-                if (incM !== null && conM !== null) {
-                    console.log('📊 Stroop 冲突效应值 =', (incM - conM).toFixed(2),
-                                '| 不一致 RT:', incM.toFixed(2),
-                                '| 一致 RT:', conM.toFixed(2),
-                                '| 不一致 N:', incRts.length,
-                                '| 一致 N:', conRts.length);
-                } else {
-                    console.warn('⚠️ Stroop 数据不完整，无法计算冲突效应值。');
-                }
-            }, 100);
-        }
+        choices: []
     };
 
     const timeline = [
