@@ -69,12 +69,12 @@
     const PARTICIPANT_ID = urlParams.get('pid') || ('anon_' + Date.now());
     const CONDITION_FROM_URL = urlParams.get('condition');
 
-    const VIDEO_BASE_URL = '';
+    // 🔧 FIX: 加入 jsDelivr 免费加速，彻底解决国内 GitHub 视频加载慢的问题
+    const VIDEO_BASE_URL = 'https://cdn.jsdelivr.net/gh/brilliantixixi/study1.0@main/';
     const DEATH_VIDEO = VIDEO_BASE_URL + 'death.mp4';
     const CONTROL_VIDEO = VIDEO_BASE_URL + 'control.mp4';
 
-    // 🔧 FIX: 条件与 Stroop 难度随机化提前到脚本顶层，
-    // 确保后续 formalTrialsData / stroopFormalTrials 按正确条件构建。
+    // 🔧 FIX: 条件与 Stroop 难度随机化提前到脚本顶层
     let CURRENT_CONDITION = (CONDITION_FROM_URL === 'death' || CONDITION_FROM_URL === 'control')
         ? CONDITION_FROM_URL
         : (Math.random() < 0.5 ? 'death' : 'control');
@@ -198,7 +198,6 @@
                         }
                         errorMsg.classList.remove('show');
 
-                        // 🔧 FIX: 条件与难度已在上方脚本顶层随机化，此处不再重复赋值。
                         jsPsych.data.addProperties({
                             condition: CURRENT_CONDITION,
                             stroopDifficulty: CURRENT_STROOP_DIFFICULTY,
@@ -217,7 +216,14 @@
         }
     };
 
-    const preload = { type: jsPsychPreload, video: [DEATH_VIDEO, CONTROL_VIDEO], message: '正在加载视频，请稍候...' };
+    // 🔧 FIX: 加入超时防卡死机制
+    const preload = { 
+        type: jsPsychPreload, 
+        video: [DEATH_VIDEO, CONTROL_VIDEO], 
+        message: '正在加载视频，请稍候...',
+        max_load_time: 10000,      // 最多等 10 秒
+        continue_after_error: true // 即使加载失败/超时，也强行进入下一步
+    };
 
     const textTrial = {
         type: jsPsychHtmlButtonResponse,
@@ -448,15 +454,13 @@
         return jsPsych.randomization.shuffle(items);
     }
 
-    // 🔧 FIX: 此处依赖顶层已确定的 CURRENT_STROOP_DIFFICULTY，分组此时真实生效
     const isHighLoss = CURRENT_STROOP_DIFFICULTY === 'high';
-    const nCongruentFormal = isHighLoss ? 40 : 80;  // 高损耗=40一致/80不一致；低损耗=80一致/40不一致
+    const nCongruentFormal = isHighLoss ? 40 : 80;  
     const formalTrialsData = generateStroopTrials(120, nCongruentFormal);
     const practiceTrialsData = generateStroopTrials(20, 10);
 
     console.log('🎯 正式 Stroop 配置：一致试次', nCongruentFormal, '| 不一致试次', 120 - nCongruentFormal);
 
-    // 🔧 FIX: 新增 200ms 注视点 trial
     function makeFixationTrial() {
         return {
             type: jsPsychHtmlKeyboardResponse,
@@ -496,13 +500,11 @@
                 choices: "NO_KEYS", trial_duration: 500, post_trial_gap: 0,
                 data: { stroop_phase: 'practice_feedback' }
             };
-            // 🔧 FIX: 在练习 Stroop 刺激前插入注视点
             trials.push(makeFixationTrial(), stroopTrial, feedbackTrial);
         });
         return trials;
     }
 
-    // 🔧 FIX: 改为 forEach 循环，以便在每个 Stroop 试次前插入注视点
     function buildFormalTrials() {
         const trials = [];
         formalTrialsData.forEach((item) => {
@@ -728,7 +730,6 @@
             `;
         },
         choices: [],
-        // 🔧 新增：自动计算并打印 Stroop 冲突效应值（不一致平均 RT − 一致平均 RT）
         on_load: function() {
             setTimeout(function() {
                 const formal = jsPsych.data.get().filter({ stroop_phase: 'formal' }).values();
